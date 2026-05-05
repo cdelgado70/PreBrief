@@ -128,7 +128,7 @@ The two passes produce a **combined score** using simple addition: `combined = s
 
 This score determines what gets injected:
 - **High confidence (≥0.72):** Injects the full skill section with natural framing ("Use this procedure... do not substitute with general knowledge").
-- **Moderate confidence (0.65–0.72):** Injects up to 3 full skill sections (deduplicated by skill) with verification framing — the agent is told to ask you before acting if any look applicable, and to proceed with general knowledge if none do.
+- **Moderate confidence (0.65–0.72):** Injects up to 3 full skill sections (deduplicated by skill). The agent picks whichever candidate fits the task and asks you only if it's uncertain which fits, or if none of them fit.
 - **Low confidence (<0.65):** Injects nothing — zero tokens added. Most prompts ("fix this bug", "add a test") won't match any skill, and that's fine.
 
 Very short prompts (under 3 characters) are skipped. Since you choose when to invoke PreBrief via `Ctrl+Alt+P`, there's no need for skip prefixes — just use your agent's normal input when you don't need enhancement.
@@ -485,7 +485,7 @@ The config file at `~/.prebrief/config.yaml` is created automatically on first r
 | Key | Default | Description |
 |---|---|---|
 | `thresholds.high` | `0.72` | Score at or above this: inject full section content with "follow exactly" framing. |
-| `thresholds.moderate` | `0.65` | Score at or above this (but below high): inject up to 3 full skill sections (deduplicated) with verification framing (agent is told to ask the user before acting). |
+| `thresholds.moderate` | `0.65` | Score at or above this (but below high): inject up to 3 full skill sections (deduplicated). The agent picks whichever fits the task; asks the user only if uncertain or none fit. |
 
 Scores are cosine similarity (0 = unrelated, 1 = identical meaning). Below `moderate`, nothing is injected — zero tokens added.
 

@@ -1,10 +1,9 @@
 """Format search results into injection text using confidence tiers.
 
 High (>=0.72):    Full section content with overconfidence-prevention framing.
-Moderate (0.65):  Up to 3 full sections (deduplicated by skill) with
-                  verification framing -- the agent is told to ask the user
-                  before acting if any look applicable, and to proceed with
-                  general knowledge if none do.
+Moderate (0.65):  Up to 3 full sections (deduplicated by skill). The agent
+                  picks whichever candidate fits the task; if it's uncertain
+                  or none fit, it asks the user before acting.
 Low (<0.65):      Nothing injected.
 """
 
@@ -16,9 +15,9 @@ from prebrief.searcher import SearchResult
 MAX_MODERATE_RESULTS = 3
 
 MODERATE_PREAMBLE = (
-    "Possibly relevant procedures (search confidence is moderate -- if any of "
-    "these match the task, ask the user before acting; if none apply, proceed "
-    "with general knowledge):"
+    "Possibly relevant procedures (search confidence is moderate -- pick "
+    "whichever fits the task; if you're uncertain or none fit, ask the user "
+    "before acting):"
 )
 
 
