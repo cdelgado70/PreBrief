@@ -1,7 +1,10 @@
 """Format search results into injection text using confidence tiers.
 
 High (>=0.72):    Full section content with overconfidence-prevention framing.
-Moderate (0.65):  Compressed summary + pointer (max 3, deduplicated by skill).
+Moderate (0.65):  Up to 3 full sections (deduplicated by skill) with
+                  verification framing -- the agent is told to ask the user
+                  before acting if any look applicable, and to proceed with
+                  general knowledge if none do.
 Low (<0.65):      Nothing injected.
 """
 
@@ -11,6 +14,12 @@ from prebrief.config import load_config
 from prebrief.searcher import SearchResult
 
 MAX_MODERATE_RESULTS = 3
+
+MODERATE_PREAMBLE = (
+    "Possibly relevant procedures (search confidence is moderate -- if any of "
+    "these match the task, ask the user before acting; if none apply, proceed "
+    "with general knowledge):"
+)
 
 
 def format_injection(results: list[SearchResult]) -> tuple[str, int]:
@@ -29,12 +38,12 @@ def format_injection(results: list[SearchResult]) -> tuple[str, int]:
         r for r in results if moderate_threshold <= r.score < high_threshold
     ]
 
-    # Deduplicate: keep only the best-scoring section per skill
+    # Deduplicate moderate: keep best-scoring section per skill, exclude skills
+    # already shown in the high tier.
     moderate_results = _dedup_by_skill(moderate_results, exclude_skills={
         r.skill_name for r in high_results
     })
 
-    # Cap moderate results
     moderate_results = moderate_results[:MAX_MODERATE_RESULTS]
 
     if not high_results and not moderate_results:
@@ -44,7 +53,7 @@ def format_injection(results: list[SearchResult]) -> tuple[str, int]:
     num_injected = 0
     char_budget = max_tokens * 4  # ~4 chars per token estimate
 
-    # High confidence: full procedure, framed as user instruction
+    # High confidence: full procedure, framed as direct instruction
     for r in high_results:
         block = (
             f"Use this procedure for {r.skill_name} ({r.section}).\n"
@@ -56,18 +65,18 @@ def format_injection(results: list[SearchResult]) -> tuple[str, int]:
         parts.append(block)
         num_injected += 1
 
-    # Moderate confidence: compact pointers, framed as context
+    # Moderate confidence: full content, framed for verification
     if moderate_results:
-        mod_lines = ["Relevant commands for this environment:"]
+        mod_blocks: list[str] = [MODERATE_PREAMBLE]
         for r in moderate_results:
-            summary = _summarize(r.text, max_chars=120)
-            line = f"- {summary}"
-            if len("\n\n".join(parts + ["\n".join(mod_lines + [line])])) > char_budget:
+            block = f"## {r.skill_name} — {r.section}\n{r.text}"
+            tentative = parts + ["\n\n".join(mod_blocks + [block])]
+            if len("\n\n".join(tentative)) > char_budget:
                 break
-            mod_lines.append(line)
+            mod_blocks.append(block)
             num_injected += 1
-        if len(mod_lines) > 1:
-            parts.append("\n".join(mod_lines))
+        if len(mod_blocks) > 1:
+            parts.append("\n\n".join(mod_blocks))
 
     return "\n\n".join(parts), num_injected
 
@@ -87,7 +96,6 @@ def _dedup_by_skill(
             continue
         if r.skill_name not in seen or r.score > seen[r.skill_name].score:
             seen[r.skill_name] = r
-    # Preserve score-descending order
     return sorted(seen.values(), key=lambda r: r.score, reverse=True)
 
 
@@ -95,21 +103,4 @@ def _source_label(r: SearchResult) -> str:
     """Human-readable source label."""
     if r.chunk_type == "mindshelf_note":
         return "Mindshelf"
-    # Extract filename from path
     return r.source.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
-
-
-def _summarize(text: str, max_chars: int = 120) -> str:
-    """Truncate text to a compact summary."""
-    # Collapse whitespace
-    text = " ".join(text.split())
-    if len(text) <= max_chars:
-        return text
-    return text[:max_chars].rsplit(" ", 1)[0] + "..."
-
-
-def _make_pointer(r: SearchResult) -> str:
-    """Create a pointer for the agent to fetch full content."""
-    if r.chunk_type == "mindshelf_note":
-        return f"mindshelf note '{r.skill_name}'"
-    return f"/{r.skill_name}"

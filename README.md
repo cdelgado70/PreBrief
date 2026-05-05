@@ -44,8 +44,8 @@ After installing, set `prebrief.projectPath` in VSCode settings to your PreBrief
 
 | Score | Action | Example |
 |---|---|---|
-| ≥ 0.72 (high) | Injects full procedure | "deploy to staging" → full deploy steps |
-| 0.65 – 0.72 (moderate) | Injects compact summary (max 3 results) | "send email" → relevant `gws` commands |
+| ≥ 0.72 (high) | Injects full procedure with strong framing ("do not substitute with general knowledge") | "deploy to staging" → full deploy steps |
+| 0.65 – 0.72 (moderate) | Injects up to 3 full sections with verification framing — the agent is told to ask you before acting if any look applicable | "send email" → 3 candidate `gws` commands; agent confirms which fits |
 | < 0.65 (none) | Nothing injected, zero tokens added | "fix the login bug" → nothing |
 
 Thresholds and behavior are documented in full in [docs/PREBRIEF_USAGE.md](docs/PREBRIEF_USAGE.md).

@@ -84,8 +84,8 @@ Two-pass search in `searcher.py`:
 ### Confidence tiers
 
 Results are formatted based on score thresholds (configurable in `~/.prebrief/config.yaml`):
-- **High (≥0.72):** Full section content with natural framing ("Use this procedure... do not substitute with general knowledge").
-- **Moderate (0.65–0.72):** Compact summary, max 3 results, deduplicated by skill ("Relevant commands for this environment").
+- **High (≥0.72):** Full section content with direct framing ("Use this procedure... do not substitute with general knowledge").
+- **Moderate (0.65–0.72):** Up to 3 full sections (deduplicated by skill) with verification framing ("Possibly relevant procedures... ask the user before acting if any look applicable").
 - **Low (<0.65):** Nothing injected. Zero tokens added.
 
 The formatter uses natural language (no "PreBrief" branding or metadata) so the context reads as part of the user's prompt. This is critical for the VSCode extension delivery mechanism — the agent treats the context as user-provided information, not system metadata.
@@ -197,7 +197,7 @@ Each request produces a log line like:
 | Prompt | Expected tier | Expected top score | Context? |
 |---|---|---|---|
 | `"deploy to staging"` | high | ~0.855 | Yes — full procedure |
-| `"how do I rollback a deployment"` | moderate | ~0.699 | Yes — compact summary |
+| `"how do I rollback a deployment"` | moderate | ~0.699 | Yes — full section with verification framing |
 | `"check CI status"` | none | ~0.487 | No — empty string |
 | `"fix the login bug"` | none | ~0.542 | No — empty string |
 
