@@ -67,7 +67,7 @@ Architecture:
 - PID file at `~/.prebrief/daemon.pid` tracks the running daemon
 - Detects `build_info.json` mtime changes and auto-reloads the index
 
-Typical search latency: ~450ms (of which ~300ms is Mindshelf connect timeout when Mindshelf isn't running).
+Typical search latency: **~150ms with Mindshelf disabled (the default)**. With Mindshelf enabled but unreachable, the connect timeout adds ~300ms for a total of ~450ms. With Mindshelf enabled and running, latency depends on Mindshelf's own search response time.
 
 Module patching: the daemon calls `searcher.search()` and other existing functions. To prevent circular calls (searcher → embedder → daemon client → daemon), it sets `embedder._skip_daemon = True` and injects its pre-loaded ONNX session into the embedder globals. It also patches `indexer.load_index` to return its cached FAISS index.
 
@@ -175,7 +175,7 @@ In another terminal:
 echo '{"prompt": "deploy to staging"}' | curl -sf -X POST -H "Content-Type: application/json" -d @- http://127.0.0.1:19384/search
 ```
 
-Expected: `{"context": "Use this procedure for deploy-staging (Steps)..."}` with ~450ms latency.
+Expected: `{"context": "Use this procedure for deploy-staging (Steps)..."}` with ~150ms latency (or ~450ms if Mindshelf is enabled in config but unreachable).
 
 The daemon terminal shows live traffic:
 
@@ -221,7 +221,9 @@ Tested with the VSCode extension (`Ctrl+Alt+P`), daemon running in foreground.
 
 #### 5. Performance benchmarks (measured 2026-04-02)
 
-Daemon running, Mindshelf not running:
+**Default config (Mindshelf disabled): ~150ms total** — the table below minus the Mindshelf row.
+
+Daemon running, Mindshelf enabled in config but unreachable:
 
 | Component | Time |
 |---|---|
@@ -232,7 +234,7 @@ Daemon running, Mindshelf not running:
 | Formatting + analytics + response | ~15ms |
 | **Total** | **~450ms** |
 
-Server-side latency (visible in daemon terminal): ~330ms.
+Server-side latency (visible in daemon terminal): ~330ms with Mindshelf enabled-but-down; ~30ms with Mindshelf disabled.
 
 ## VSCode Extension <!-- type: instruction -->
 

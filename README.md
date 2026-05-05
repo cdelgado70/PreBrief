@@ -4,7 +4,7 @@ PreBrief is a dynamic knowledge injection layer for AI coding agents. It enhance
 
 **Why this exists.** AI coding agents discover skills by reading their descriptions at session start. This works for a handful of skills but breaks down at scale: descriptions compete for attention, the agent picks the wrong one, and each description costs tokens on every turn. PreBrief replaces this with per-prompt semantic search — write as many SKILL.md files as you want, and only the relevant one gets injected.
 
-**How it works.** You type a prompt in the PreBrief VSCode extension (`Ctrl+Alt+P`). PreBrief searches your SKILL.md files (and Mindshelf notes if connected), prepends the most relevant context, and copies the enhanced prompt to your clipboard. You paste into your agent and submit. The injected context appears as part of your message — no hook framing, full attention from the model.
+**How it works.** You type a prompt in the PreBrief VSCode extension (`Ctrl+Alt+P`). PreBrief searches your SKILL.md files (and optionally a personal knowledge base like Mindshelf), prepends the most relevant context, and copies the enhanced prompt to your clipboard. You paste into your agent and submit. The injected context appears as part of your message — no hook framing, full attention from the model.
 
 ## Quick Start
 

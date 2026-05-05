@@ -24,7 +24,7 @@ def search_mindshelf(query: str, limit: int = 5) -> list[SearchResult]:
     config = load_config()
     ms_config = config["sources"].get("mindshelf", {})
 
-    if not ms_config.get("enabled", True):
+    if not ms_config.get("enabled", False):
         return []
 
     base_url = ms_config.get("url", "http://localhost:8002").rstrip("/")

@@ -20,7 +20,7 @@ DEFAULT_CONFIG = {
         ],
         "mindshelf": {
             "url": "http://localhost:8002",
-            "enabled": True,
+            "enabled": False,
         },
     },
     "thresholds": {

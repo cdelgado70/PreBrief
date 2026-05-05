@@ -4,14 +4,14 @@
 
 ## What PreBrief Does <!-- type: fact -->
 
-PreBrief is a knowledge injection layer for AI coding agents. When you want a context-aware prompt, press `Ctrl+Alt+P` in VSCode to type it — PreBrief searches your knowledge sources (SKILL.md files and Mindshelf notes), prepends relevant context, and copies the enhanced prompt to your clipboard. You paste it into your agent and the context appears as part of your message.
+PreBrief is a knowledge injection layer for AI coding agents. When you want a context-aware prompt, press `Ctrl+Alt+P` in VSCode to type it — PreBrief searches your knowledge sources (SKILL.md files, and optionally a personal knowledge base like Mindshelf), prepends relevant context, and copies the enhanced prompt to your clipboard. You paste it into your agent and the context appears as part of your message.
 
 The result: the agent knows things it wouldn't otherwise know — your deployment procedures, your CLI tools, your architectural decisions — from the very first turn, without you having to explain them.
 
 **When PreBrief helps:**
 - You have org-specific procedures that differ from defaults (deployment steps, compliance checks)
 - You use CLI tools the agent doesn't know about (gws, internal tools)
-- You have domain knowledge in Mindshelf (architecture decisions, research notes)
+- You have a personal knowledge base (e.g., Mindshelf) with domain knowledge — architecture decisions, research notes
 - You have many SKILL.md files and the agent keeps ignoring them
 
 **When PreBrief doesn't help:**
@@ -100,7 +100,7 @@ PreBrief searches two types of sources:
    - **YAML frontmatter** — a block at the top of the file between `---` markers containing metadata like `name` and `description`. YAML is a human-readable format for structured data (like JSON but cleaner). The frontmatter identifies the skill but isn't searchable content.
    - **Markdown body** — the actual instructions, organized under `##` headings. Each heading starts a new section that PreBrief indexes separately.
 
-2. **Mindshelf notes** — Your personal knowledge base. PreBrief queries Mindshelf's search API automatically if Mindshelf is running on localhost:8002.
+2. **Mindshelf notes (optional)** — A personal knowledge base PreBrief can query as a second source alongside the FAISS skill index. Disabled by default; set `sources.mindshelf.enabled: true` in `~/.prebrief/config.yaml` if you have Mindshelf running on localhost:8002. Any external knowledge base with a similar HTTP search endpoint can be wired in the same way.
 
 ### The FAISS Index
 
@@ -345,19 +345,19 @@ sources:
     - ~/my-team-skills/          # add your own directories
 ```
 
-### Mindshelf notes
+### Mindshelf notes (optional)
 
-If Mindshelf is running on localhost:8002, PreBrief queries it automatically. No configuration needed — it's enabled by default.
+PreBrief can query Mindshelf's REST API as a second knowledge source on every search, alongside the FAISS skill index. **Disabled by default** — most users don't run Mindshelf, and querying a non-existent server adds ~300ms to every search via the connect timeout.
 
-If Mindshelf isn't running, PreBrief silently skips it (no errors, no delay).
-
-To disable Mindshelf, edit `~/.prebrief/config.yaml`:
+To enable, edit `~/.prebrief/config.yaml`:
 
 ```yaml
 sources:
   mindshelf:
-    enabled: false
+    enabled: true
 ```
+
+Mindshelf must be running on the configured URL (default `http://localhost:8002`). PreBrief calls `GET /api/notes/search?query=<prompt>&limit=5` and merges results with FAISS scores. Any external knowledge base with a compatible HTTP endpoint could be substituted by editing `src/prebrief/mindshelf.py`.
 
 ---
 
@@ -477,8 +477,8 @@ The config file at `~/.prebrief/config.yaml` is created automatically on first r
 | Key | Default | Description |
 |---|---|---|
 | `sources.skills` | `["~/.claude/skills/", ".claude/skills/"]` | Directories to scan for SKILL.md files. Each skill lives in its own subdirectory: `<dir>/<name>/SKILL.md`. The `~` path is global (all projects); the `.claude/skills/` path is relative to the current project. Add your own directories to this list. |
-| `sources.mindshelf.url` | `http://localhost:8002` | Mindshelf REST API endpoint. PreBrief queries this on every prompt and merges results with FAISS results. |
-| `sources.mindshelf.enabled` | `true` | Set to `false` to skip Mindshelf entirely. When `true` but Mindshelf isn't running, PreBrief skips it silently (0.3s connect timeout, no errors). |
+| `sources.mindshelf.url` | `http://localhost:8002` | Mindshelf REST API endpoint. Used only when `enabled: true`. |
+| `sources.mindshelf.enabled` | `false` | Set to `true` to query Mindshelf as a second knowledge source on every search. When `true` but Mindshelf isn't running, PreBrief skips it silently with a ~300ms connect timeout per search — leave `false` if you don't run Mindshelf. |
 
 ### `thresholds` — when to inject
 
@@ -523,7 +523,7 @@ sources:
     - .claude/skills/
   mindshelf:
     url: http://localhost:8002
-    enabled: true
+    enabled: false
 
 thresholds:
   high: 0.72
@@ -576,7 +576,7 @@ When both files exist, each can stay focused and short. But most projects don't 
 
 **`ImportError` or `ModuleNotFoundError`** — You're probably running with the system Python instead of the venv Python. Make sure you're using `.venv\Scripts\python.exe`, not `python`. Also verify `PYTHONPATH=src` is set in the command.
 
-**Mindshelf errors** — If Mindshelf isn't running, PreBrief skips it silently (no errors, no delay, 0.3s connect timeout + 1s read timeout).
+**Mindshelf errors** — Mindshelf is disabled by default, so most users see nothing here. If you've enabled Mindshelf in config but the server isn't running, PreBrief skips it silently — but the connect timeout adds ~300ms per search. Set `sources.mindshelf.enabled: false` if you don't actually use Mindshelf.
 
 **VSCode extension says daemon could not be started** — The extension auto-starts the daemon, but it may fail if the Python venv is broken or the `prebrief.projectPath` setting points to the wrong directory. Check the setting in VSCode Settings (`Ctrl+,` → search "prebrief"). You can also start the daemon manually: `PYTHONPATH=src .venv/Scripts/python.exe -m prebrief.daemon`.
 
