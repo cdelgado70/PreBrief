@@ -1,0 +1,61 @@
+{
+  "name": "prebrief",
+  "displayName": "PreBrief",
+  "description": "Enhance AI coding agent prompts with contextual knowledge from PreBrief",
+  "version": "0.1.0",
+  "publisher": "prebrief",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "icon": "icon.png",
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "prebrief.ask",
+        "title": "PreBrief: Enhance Prompt"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "prebrief.ask",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      }
+    ],
+    "configuration": {
+      "title": "PreBrief",
+      "properties": {
+        "prebrief.daemonUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:19384/search",
+          "description": "URL of the PreBrief search daemon"
+        },
+        "prebrief.maxContextChars": {
+          "type": "number",
+          "default": 4000,
+          "description": "Maximum characters of PreBrief context to include in the prompt"
+        },
+        "prebrief.projectPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to your PreBrief checkout (required for auto-starting the daemon). Example: c:/dev/PreBrief or /home/you/PreBrief"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "npx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  }
+}
